@@ -70,7 +70,7 @@ def run_production(
               "pitch": "+0Hz",
               "music_volume": 0.12,
           },
-          "quotas": {"gemini_model": "gemini-2.5-flash"},
+          "quotas": {"gemini_model": "gemini-3.5-flash-lite"},
       },
   )
   topics = _load_json("config/topics.json", [])
@@ -86,7 +86,7 @@ def run_production(
     _save_json("config/topics.json", topics)
 
     model_name = settings.get("quotas", {}).get(
-        "gemini_model", "gemini-2.5-flash"
+        "gemini_model", "gemini-3.5-flash-lite"
     )
     voice_cfg = settings.get("voice", {})
     vid_cfg = settings.get("video", {})
@@ -283,13 +283,4 @@ def run_production(
     topic["status"] = "failed"
     topic["last_error"] = f"{type(exc).__name__}: {exc}"
     _save_json("config/topics.json", topics)
-    err_log = os.path.join(out_dir, "error.log")
-    with open(err_log, "w", encoding="utf-8") as f:
-      f.write(traceback.format_exc())
-    raise
-
-
-if __name__ == "__main__":
-  t_id = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else None
-  priv = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else "public"
-  run_production(topic_id=t_id, privacy_status=priv)
+    err_log = os.path.join(out_dir
