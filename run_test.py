@@ -38,7 +38,7 @@ def main():
   img2 = "output/temp_scenes/card_2.png"
 
   create_placeholder_card(img1, "PERDE ARKASINDA", "KRITIK KARAR HATALARI")
-  create_placeholder_card(img2, "SISTEM ANALIZI", "ILK OTOMATIK TEST")
+  create_placeholder_card(img2, "SISTEM ANALIZI", "ABONE OLUN")
 
   scenes = [
       {
@@ -51,21 +51,25 @@ def main():
       {
           "text": (
               "Perde Arkasında kanalının ilk otomatik test videosu başarıyla"
-              " oluşturuldu."
+              " oluşturuldu. Yeni analizler için kanala abone olabilirsiniz."
           ),
           "image": img2,
       },
   ]
 
   video_path = build_test_video(scenes, output_mp4="output/test_video.mp4")
+  description = (
+      "Bu video test amaçlı olarak otomatik sistem tarafından"
+      " oluşturulmuştur.\n\n"
+      "Kanal: https://www.youtube.com/@perdearkasinda\n"
+      "Yeni perde arkası analizleri için kanala abone olmayı"
+      " unutmayın.\n\n"
+      "Not: Bu video üretiminde yapay zeka destekli araçlar kullanılmıştır."
+  )
   video_id = upload_video(
       video_path=video_path,
       title="Perde Arkasında - Otomatik Sistem Testi",
-      description=(
-          "Bu video test amaçlı olarak otomatik sistem tarafından"
-          " oluşturulmuştur.\n\nNot: Bu video üretiminde yapay zeka destekli"
-          " araçlar kullanılmıştır."
-      ),
+      description=description,
       tags=["perde arkasında", "test", "iş dünyası", "mühendislik"],
       privacy_status="private",
   )
