@@ -38,4 +38,5 @@ jobs:
       - name: Produce and upload daily Longform
         env:
           YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: python produce_and_upload.py long
