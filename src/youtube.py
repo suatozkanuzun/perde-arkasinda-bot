@@ -7,7 +7,6 @@ from googleapiclient.http import MediaFileUpload
 
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
-    "https://www.googleapis.com/auth/youtube",
 ]
 
 
@@ -15,7 +14,8 @@ def _load_credentials() -> Credentials:
   raw_json = os.environ.get("YT_TOKEN_JSON", "").strip()
   if raw_json:
     data = json.loads(raw_json)
-    creds = Credentials.from_authorized_user_info(data, SCOPES)
+    scopes = data.get("scopes") or SCOPES
+    creds = Credentials.from_authorized_user_info(data, scopes)
   elif os.path.exists("token.json"):
     creds = Credentials.from_authorized_user_file("token.json", SCOPES)
   else:
