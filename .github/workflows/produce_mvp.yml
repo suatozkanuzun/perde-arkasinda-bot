@@ -1,0 +1,54 @@
+name: PERDE ARKASI - Auto Produce & Upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic_id:
+        description: "İşlenecek konu ID (boş bırakılırsa ilk pending konu seçilir)"
+        required: false
+        default: "nokia-yukselis-ve-cokusu"
+      privacy_status:
+        description: "Yayın durumu (public / unlisted / private)"
+        required: false
+        default: "public"
+
+permissions:
+  contents: write
+
+jobs:
+  produce-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg and Noto fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core
+
+      - name: Install Python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run PERDE ARKASI pipeline and upload
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+        run: python src/main.py "${{ inputs.topic_id }}" "${{ inputs.privacy_status }}"
+
+      - name: Save topic status to repository
+        if: success()
+        run: |
+          git config user.name "perde-arkasi-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add config/topics.json
+          git diff --staged --quiet || git commit -m "chore: mark topic as published"
+          git push
