@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import time
 from google import genai
 import requests
 
@@ -36,6 +37,30 @@ def _extract_json(raw_text: str) -> dict:
   return json.loads(cleaned)
 
 
+def _generate_with_retry(client, model_name: str, contents: list, max_attempts: int = 4):
+  last_exc = None
+  for attempt in range(max_attempts):
+    try:
+      return client.models.generate_content(
+          model=model_name,
+          contents=contents,
+      )
+    except Exception as exc:
+      last_exc = exc
+      err_str = str(exc)
+      is_transient = any(
+          code in err_str
+          for code in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED", "500")
+      )
+      if is_transient and attempt < max_attempts - 1:
+        wait_sec = 5 * (attempt + 1)
+        print(f"Gemini geçici yoğunluk ({attempt + 1}/{max_attempts}), {wait_sec}s bekleniyor...")
+        time.sleep(wait_sec)
+        continue
+      raise
+  raise last_exc
+
+
 def research_company(
     topic: dict,
     prompt_path: str = "prompts/research.txt",
@@ -62,8 +87,9 @@ def research_company(
   )
 
   client = genai.Client(api_key=api_key)
-  response = client.models.generate_content(
-      model=model_name,
+  response = _generate_with_retry(
+      client=client,
+      model_name=model_name,
       contents=[system_prompt, user_message],
   )
 
