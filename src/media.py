@@ -5,7 +5,7 @@ import requests
 WIKI_HEADERS = {
     "User-Agent": (
         "PerdeArkasiBot/1.0"
-        " (https://github.com/perde-arkasinda-bot; contact@example.com)"
+        " (https://github.com/suatozkanuzun; documentary-bot)"
     )
 }
 
@@ -92,80 +92,64 @@ def fetch_wikimedia_image(query: str, dest_path: str) -> dict | None:
   return None
 
 
-def fetch_pexels_media(
+def fetch_pixabay_media(
     query: str, dest_base_path: str, vertical: bool = False
 ) -> dict | None:
-  """Pexels API üzerinden ücretsiz stok video veya görsel indirir."""
-  api_key = os.environ.get("PEXELS_API_KEY", "").strip()
-  if not api_key:
+  """Pixabay API üzerinden ücretsiz HD stok video veya fotoğraf indirir."""
+  api_key = os.environ.get("PIXABAY_API_KEY", "").strip()
+  if not api_key or not query:
     return None
 
-  headers = {"Authorization": api_key}
-  orientation = "portrait" if vertical else "landscape"
-
-  # Önce video ara
-  video_url = "https://api.pexels.com/videos/search"
+  # Önce HD video ara
   try:
     resp = requests.get(
-        video_url,
-        headers=headers,
-        params={
-            "query": query,
-            "orientation": orientation,
-            "per_page": 5,
-        },
+        "https://pixabay.com/api/videos/",
+        headers=WIKI_HEADERS,
+        params={"key": api_key, "q": query, "safesearch": "true", "per_page": 5},
         timeout=20,
     )
     if resp.status_code == 200:
-      videos = resp.json().get("videos", [])
-      for vid in videos:
-        files = vid.get("video_files", [])
-        # Kaliteli ama aşırı büyük olmayan mp4 dosyasını seç
-        mp4_files = [
-            vf
-            for vf in files
-            if vf.get("file_type") == "video/mp4" and vf.get("width", 0) >= 720
-        ]
-        mp4_files.sort(key=lambda x: abs(x.get("width", 0) - 1280))
-        if mp4_files:
-          dl_url = mp4_files[0].get("link", "")
-          mp4_path = dest_base_path + ".mp4"
-          if _download_file(dl_url, mp4_path):
-            return {
-                "path": mp4_path,
-                "kind": "video",
-                "source": "pexels_video",
-                "query": query,
-            }
+      for hit in resp.json().get("hits", []):
+        vids = hit.get("videos", {})
+        for tier in ("large", "medium", "small"):
+          dl_url = vids.get(tier, {}).get("url")
+          if dl_url:
+            mp4_path = dest_base_path + ".mp4"
+            if _download_file(dl_url, mp4_path, headers=WIKI_HEADERS):
+              return {
+                  "path": mp4_path,
+                  "kind": "video",
+                  "source": "pixabay_video",
+                  "query": query,
+              }
   except requests.RequestException:
     pass
 
   # Video bulunamazsa fotoğraf ara
-  photo_url = "https://api.pexels.com/v1/search"
   try:
     resp = requests.get(
-        photo_url,
-        headers=headers,
+        "https://pixabay.com/api/",
+        headers=WIKI_HEADERS,
         params={
-            "query": query,
-            "orientation": orientation,
+            "key": api_key,
+            "q": query,
+            "image_type": "photo",
+            "orientation": "vertical" if vertical else "horizontal",
+            "safesearch": "true",
             "per_page": 5,
         },
         timeout=20,
     )
     if resp.status_code == 200:
-      photos = resp.json().get("photos", [])
-      for ph in photos:
-        src_url = ph.get("src", {}).get("large2x") or ph.get("src", {}).get(
-            "large"
-        )
+      for hit in resp.json().get("hits", []):
+        src_url = hit.get("largeImageURL") or hit.get("webformatURL")
         if src_url:
           jpg_path = dest_base_path + ".jpg"
-          if _download_file(src_url, jpg_path):
+          if _download_file(src_url, jpg_path, headers=WIKI_HEADERS):
             return {
                 "path": jpg_path,
                 "kind": "image",
-                "source": "pexels_photo",
+                "source": "pixabay_photo",
                 "query": query,
             }
   except requests.RequestException:
@@ -180,19 +164,24 @@ def resolve_scene_media(
     vertical: bool = False,
     prefer_historical: bool = True,
 ) -> dict | None:
-  """Sahne için önce Wikimedia (tarihsel görsel), ardından Pexels dener."""
+  """Sahne için Pixabay HD video/fotoğraf ve Wikimedia dener; boş kalırsa genel iş dünyası videosu çeker."""
   if prefer_historical:
     wiki_res = fetch_wikimedia_image(query, dest_base_path)
     if wiki_res:
       return wiki_res
 
-  pexels_res = fetch_pexels_media(query, dest_base_path, vertical=vertical)
-  if pexels_res:
-    return pexels_res
+  pix_res = fetch_pixabay_media(query, dest_base_path, vertical=vertical)
+  if pix_res:
+    return pix_res
 
   if not prefer_historical:
     wiki_res = fetch_wikimedia_image(query, dest_base_path)
     if wiki_res:
       return wiki_res
+
+  for fallback_q in ("corporate office city", "business finance technology", "city skyline night"):
+    fb = fetch_pixabay_media(fallback_q, dest_base_path, vertical=vertical)
+    if fb:
+      return fb
 
   return None
