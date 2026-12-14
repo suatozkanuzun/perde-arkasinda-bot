@@ -61,7 +61,7 @@ def main():
   description = (
       "Bu video test amaçlı olarak otomatik sistem tarafından"
       " oluşturulmuştur.\n\n"
-      "Kanal: https://www.youtube.com/@perdearkasinda\n"
+      "Kanal: https://www.youtube.com/@PerdeArkasındalab\n"
       "Yeni perde arkası analizleri için kanala abone olmayı"
       " unutmayın.\n\n"
       "Not: Bu video üretiminde yapay zeka destekli araçlar kullanılmıştır."
