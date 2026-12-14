@@ -1,5 +1,11 @@
 import os
 import subprocess
+import sys
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+  sys.path.insert(0, BASE_DIR)
+
 from video_editor import build_test_video
 from youtube_uploader import upload_video
 
