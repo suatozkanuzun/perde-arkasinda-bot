@@ -1,0 +1,36 @@
+{
+  "channel": {
+    "name": "PERDE ARKASI",
+    "slogan": "Her büyük hikâyenin, anlatılmayan bir tarafı vardır.",
+    "handle": "@PerdeArkasındalab",
+    "language": "tr",
+    "require_approval_before_public": true,
+    "default_upload_privacy": "private"
+  },
+  "palette": {
+    "black": "#0A0D12",
+    "navy": "#101A2E",
+    "gold": "#E5B84B",
+    "white": "#F5F7FA",
+    "muted": "#A6B0C0"
+  },
+  "video": {
+    "long_resolution": [1920, 1080],
+    "shorts_resolution": [1080, 1920],
+    "thumbnail_resolution": [1280, 720],
+    "long_target_minutes": [10, 18],
+    "shorts_target_seconds": [30, 60],
+    "shorts_count_per_episode": 3
+  },
+  "voice": {
+    "tts_voice": "tr-TR-AhmetNeural",
+    "rate": "+0%",
+    "pitch": "+0Hz",
+    "music_volume": 0.12
+  },
+  "quotas": {
+    "gemini_model": "gemini-2.5-flash",
+    "max_pexels_results_per_query": 5,
+    "max_wikimedia_results_per_query": 5
+  }
+}
