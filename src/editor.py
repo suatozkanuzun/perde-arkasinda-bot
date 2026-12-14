@@ -1,19 +1,23 @@
+import math
 import os
 import re
+import struct
 import subprocess
+import wave
+from PIL import Image, ImageDraw, ImageFont
 from src.media import probe_media_duration
 
-FONT_PATH = "/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf"
 
-
-def _escape_drawtext(text: str) -> str:
-  cleaned = text or ""
-  cleaned = cleaned.replace("\\", "/")
-  cleaned = cleaned.replace("'", "’")
-  cleaned = cleaned.replace(":", " -")
-  cleaned = cleaned.replace("%", " yüzde")
-  cleaned = re.sub(r"[\r\n]+", " ", cleaned).strip()
-  return cleaned
+def _find_font_path() -> str | None:
+  candidates = [
+      "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+      "/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf",
+      "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+  ]
+  for p in candidates:
+    if os.path.exists(p):
+      return p
+  return None
 
 
 def _escape_subtitle_path(srt_path: str) -> str:
@@ -23,30 +27,100 @@ def _escape_subtitle_path(srt_path: str) -> str:
   return abs_path
 
 
-def _fallback_card(card_path: str, width: int, height: int, label: str) -> str:
-  os.makedirs(os.path.dirname(card_path), exist_ok=True)
-  safe_label = _escape_drawtext(label)[:55]
-  font_arg = f":fontfile={FONT_PATH}" if os.path.exists(FONT_PATH) else ""
-  vf = (
-      f"color=c=#0A0D12:s={width}x{height}:d=1,"
-      f"drawbox=x=0:y=0:w={width}:h={height}:color=#101A2E@0.55:t=fill,"
-      f"drawbox=x=48:y=48:w={width-96}:h={height-96}:color=#E5B84B@0.5:t=2,"
-      f"drawtext=text='{safe_label}'{font_arg}:fontcolor=#F5F7FA"
-      f":fontsize={46 if height > width else 42}:x=84:y={int(height*0.46)}"
+def _create_badge_png(
+    label: str, width: int, height: int, out_png: str, is_vertical: bool
+) -> str:
+  """Pillow ile kenardan asla taşmayan şık altın/lacivert bilgi kartı üretir."""
+  os.makedirs(os.path.dirname(out_png), exist_ok=True)
+  ov = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+  draw = ImageDraw.Draw(ov)
+
+  txt = re.sub(r"[\r\n]+", " ", (label or "")).strip().upper()[:42]
+  if not txt:
+    ov.save(out_png, "PNG")
+    return out_png
+
+  font_path = _find_font_path()
+  font_size = 34 if is_vertical else 28
+  max_box_w = int(width * 0.86)
+
+  while font_size >= 18:
+    font = ImageFont.truetype(font_path, font_size) if font_path else ImageFont.load_default()
+    bb = draw.textbbox((0, 0), txt, font=font)
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    if tw + 56 <= max_box_w or not font_path:
+      break
+    font_size -= 2
+
+  px, py = 24, 14
+  box_w = tw + px * 2
+  box_h = th + py * 2
+  x0 = (width - box_w) // 2 if is_vertical else 54
+  y0 = 140 if is_vertical else 52
+  x1 = x0 + box_w
+  y1 = y0 + box_h
+
+  draw.rounded_rectangle(
+      [x0, y0, x1, y1],
+      radius=10,
+      fill=(10, 13, 18, 220),
+      outline=(229, 184, 75, 240),
+      width=3,
   )
-  cmd = [
-      "ffmpeg",
-      "-y",
-      "-f",
-      "lavfi",
-      "-i",
-      vf,
-      "-frames:v",
-      "1",
-      card_path,
-  ]
-  subprocess.run(cmd, check=True)
+  draw.rectangle([x0, y0 + 6, x0 + 8, y1 - 6], fill=(229, 184, 75, 255))
+  draw.text((x0 + px + 4, y0 + py - 2), txt, font=font, fill=(245, 247, 250, 255))
+  ov.save(out_png, "PNG")
+  return out_png
+
+
+def _fallback_card(card_path: str, width: int, height: int) -> str:
+  os.makedirs(os.path.dirname(card_path), exist_ok=True)
+  im = Image.new("RGB", (width, height), (16, 26, 46))
+  im.save(card_path, "JPEG", quality=90)
   return card_path
+
+
+def _generate_dark_bgm(duration_sec: float, out_wav: str) -> str:
+  os.makedirs(os.path.dirname(out_wav), exist_ok=True)
+  sr = 22050
+  total = int((duration_sec + 1.0) * sr)
+  chords = [
+      (73.42, 146.83, 220.00, 261.63),
+      (58.27, 116.54, 174.61, 233.08),
+      (49.00, 98.00, 146.83, 196.00),
+      (55.00, 110.00, 164.81, 220.00),
+  ]
+  raw_wav = out_wav + ".raw.wav"
+  with wave.open(raw_wav, "w") as wf:
+    wf.setnchannels(1)
+    wf.setsampwidth(2)
+    wf.setframerate(sr)
+    buf = bytearray()
+    for n in range(total):
+      t = n / sr
+      f = chords[int(t // 8.0) % len(chords)]
+      pulse = 0.65 + 0.35 * math.sin(2.0 * math.pi * (65.0 / 60.0) * t)
+      val = (
+          0.45 * math.sin(2.0 * math.pi * f[0] * t)
+          + 0.25 * math.sin(2.0 * math.pi * f[1] * t)
+          + 0.18 * math.sin(2.0 * math.pi * f[2] * t) * pulse
+          + 0.12 * math.sin(2.0 * math.pi * f[3] * t)
+      )
+      env = min(1.0, t / 1.5, max(0.0, (duration_sec - t) / 1.5))
+      buf.extend(struct.pack("<h", max(-32767, min(32767, int(val * env * 12000)))))
+    wf.writeframes(bytes(buf))
+
+  subprocess.run(
+      [
+          "ffmpeg", "-y", "-i", raw_wav,
+          "-af", "lowpass=f=380,aecho=0.8:0.88:60:0.35,aresample=44100",
+          "-ac", "2", out_wav,
+      ],
+      check=True,
+  )
+  if os.path.exists(raw_wav):
+    os.remove(raw_wav)
+  return out_wav
 
 
 def _render_single_scene(
@@ -63,66 +137,63 @@ def _render_single_scene(
   os.makedirs(os.path.dirname(out_scene_path), exist_ok=True)
   dur = max(1.0, float(duration_sec))
   is_vertical = height > width
-  font_arg = f":fontfile={FONT_PATH}" if os.path.exists(FONT_PATH) else ""
+  fps = 25
 
   media_path = media_info.get("path") if media_info else None
   media_kind = media_info.get("kind") if media_info else None
 
   if not media_path or not os.path.exists(media_path):
     media_path = _fallback_card(
-        os.path.join(os.path.dirname(out_scene_path), f"fb_{scene_index}.png"),
+        os.path.join(os.path.dirname(out_scene_path), f"fb_{scene_index}.jpg"),
         width,
         height,
-        on_screen_text or f"BÖLÜM {scene_index}",
     )
     media_kind = "image"
 
-  # Görsel veya video girişini hazırla
   if media_kind == "video":
     in_args = ["-stream_loop", "-1", "-i", media_path]
     base_visual = (
         f"[0:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-        f"crop={width}:{height},trim=duration={dur:.3f},setpts=PTS-STARTPTS,"
-        f"drawbox=x=0:y=0:w={width}:h={height}:color=#0A0D12@0.28:t=fill[vbg]"
+        f"crop={width}:{height},fps={fps},vignette=PI/5,"
+        f"trim=duration={dur:.3f},setpts=PTS-STARTPTS,format=rgba[vbg]"
     )
   else:
-    # Görseli çözünürlüğe oturt ve hafif sinematik yakınlaştırma uygula
-    frames = max(25, int(round(dur * 25)))
+    frames = max(25, int(round(dur * fps)))
+    m = scene_index % 4
+    if m == 0:
+      zp = f"zoompan=z='min(zoom+0.0007,1.14)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}"
+    elif m == 1:
+      zp = f"zoompan=z='if(lte(zoom,1.0),1.14,max(1.001,zoom-0.0007))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}"
+    elif m == 2:
+      zp = f"zoompan=z='1.12':x='(iw-iw/zoom)*(on/{frames})':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}"
+    else:
+      zp = f"zoompan=z='1.12':x='(iw-iw/zoom)*(1-on/{frames})':y='ih/2-(ih/zoom/2)':d={frames}:s={width}x{height}:fps={fps}"
+
     in_args = ["-loop", "1", "-i", media_path]
     base_visual = (
         f"[0:v]scale={width*2}:{height*2}:force_original_aspect_ratio=increase,"
-        f"crop={width*2}:{height*2},"
-        f"zoompan=z='min(zoom+0.0006,1.12)':d={frames}:x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={width}x{height}:fps=25,"
-        f"trim=duration={dur:.3f},setpts=PTS-STARTPTS,"
-        f"drawbox=x=0:y=0:w={width}:h={height}:color=#0A0D12@0.25:t=fill[vbg]"
+        f"crop={width*2}:{height*2},{zp},vignette=PI/5,"
+        f"trim=duration={dur:.3f},setpts=PTS-STARTPTS,format=rgba[vbg]"
     )
 
-  # Üst bilgi şeridi (kısa başlık/vurgu)
-  overlay_text = _escape_drawtext(on_screen_text)[:60]
-  if overlay_text:
-    banner_y = 64 if is_vertical else 44
-    banner_h = 64 if is_vertical else 52
-    font_sz = 32 if is_vertical else 26
-    styled_visual = (
-        f"{base_visual};"
-        f"[vbg]drawbox=x=48:y={banner_y}:w={width-96}:h={banner_h}:color=#0A0D12@0.72:t=fill,"
-        f"drawbox=x=48:y={banner_y}:w=6:h={banner_h}:color=#E5B84B:t=fill,"
-        f"drawtext=text='{overlay_text}'{font_arg}:fontcolor=#F5F7FA:fontsize={font_sz}:x=70:y={banner_y+12}[vbanner]"
-    )
-    last_v = "[vbanner]"
-  else:
-    styled_visual = f"{base_visual};[vbg]null[vbanner]"
-    last_v = "[vbanner]"
+  overlay_png = os.path.join(os.path.dirname(out_scene_path), f"badge_{scene_index}.png")
+  _create_badge_png(on_screen_text, width, height, overlay_png, is_vertical)
 
-  # Altyazı (SRT) ekle
+  styled_visual = (
+      f"{base_visual};"
+      f"[2:v]format=rgba[ov];"
+      f"[vbg][ov]overlay=0:0:enable='between(t,0.2,4.0)',format=yuv420p[vbanner]"
+  )
+  last_v = "[vbanner]"
+
   if srt_path and os.path.exists(srt_path):
     esc_srt = _escape_subtitle_path(srt_path)
-    sub_fontsize = 22 if is_vertical else 18
-    margin_v = 140 if is_vertical else 48
+    sub_fontsize = 24 if is_vertical else 22
+    margin_v = 120 if is_vertical else 48
     force_style = (
-        f"FontName=Noto Sans,FontSize={sub_fontsize},"
-        f"PrimaryColour=&H00FAF7F5,BackColour=&H800A0D12,"
-        f"BorderStyle=3,Outline=1,Shadow=0,MarginV={margin_v}"
+        f"FontName=DejaVu Sans,FontSize={sub_fontsize},Bold=1,"
+        f"PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BackColour=&H80000000,"
+        f"BorderStyle=1,Outline=3,Shadow=1,MarginV={margin_v}"
     )
     filter_complex = (
         f"{styled_visual};"
@@ -139,6 +210,10 @@ def _render_single_scene(
       *in_args,
       "-i",
       audio_path,
+      "-loop",
+      "1",
+      "-i",
+      overlay_png,
       "-filter_complex",
       filter_complex,
       "-map",
@@ -150,13 +225,13 @@ def _render_single_scene(
       "-preset",
       "veryfast",
       "-crf",
-      "22",
+      "21",
       "-pix_fmt",
       "yuv420p",
       "-c:a",
       "aac",
       "-b:a",
-      "128k",
+      "160k",
       "-t",
       f"{dur:.3f}",
       out_scene_path,
@@ -182,18 +257,8 @@ def _concat_scenes(scene_paths: list[str], concat_out: str) -> str:
       "0",
       "-i",
       list_file,
-      "-c:v",
-      "libx264",
-      "-preset",
-      "veryfast",
-      "-crf",
-      "21",
-      "-pix_fmt",
-      "yuv420p",
-      "-c:a",
-      "aac",
-      "-b:a",
-      "160k",
+      "-c",
+      "copy",
       concat_out,
   ]
   subprocess.run(cmd, check=True)
@@ -206,10 +271,10 @@ def _mix_background_music(
     final_path: str,
     music_volume: float = 0.12,
 ) -> str:
-  if not music_path or not os.path.exists(music_path):
-    return video_path
-
   total_dur = probe_media_duration(video_path)
+  if not music_path or not os.path.exists(music_path):
+    music_path = _generate_dark_bgm(total_dur, os.path.join(os.path.dirname(final_path), "auto_bgm.wav"))
+
   cmd = [
       "ffmpeg",
       "-y",
@@ -249,10 +314,6 @@ def assemble_video(
     music_path: str | None = "assets/music/dark_documentary.mp3",
     music_volume: float = 0.12,
 ) -> tuple[str, float]:
-  """
-    scenes_data içindeki her öğe:
-      {"media_info": dict|None, "audio_path": str, "srt_path": str, "duration": float, "on_screen_text": str}
-    """
   rendered_parts: list[str] = []
   for idx, sc in enumerate(scenes_data, start=1):
     part_path = os.path.join(work_dir, f"scene_{idx:02d}.mp4")
@@ -271,12 +332,7 @@ def assemble_video(
 
   raw_merged = os.path.join(work_dir, "merged_raw.mp4")
   _concat_scenes(rendered_parts, raw_merged)
-
-  if music_path and os.path.exists(music_path):
-    _mix_background_music(raw_merged, music_path, output_mp4, music_volume)
-  else:
-    os.makedirs(os.path.dirname(output_mp4), exist_ok=True)
-    subprocess.run(["cp", raw_merged, output_mp4], check=True)
+  _mix_background_music(raw_merged, music_path or "", output_mp4, music_volume)
 
   total_duration = probe_media_duration(output_mp4)
   return output_mp4, total_duration
