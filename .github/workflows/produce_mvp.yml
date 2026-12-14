@@ -1,12 +1,15 @@
 name: PERDE ARKASI - Auto Produce & Upload
 
 on:
+  schedule:
+    # Her gün 07:00 UTC (10:00 Türkiye Saati) otomatik çalışır
+    - cron: '0 7 * * *'
   workflow_dispatch:
     inputs:
       topic_id:
-        description: "İşlenecek konu ID (boş bırakılırsa ilk pending konu seçilir)"
+        description: "İşlenecek konu ID (boş bırakılırsa sıradaki ilk pending konu otomatik seçilir)"
         required: false
-        default: "nokia-yukselis-ve-cokusu"
+        default: ""
       privacy_status:
         description: "Yayın durumu (public / unlisted / private)"
         required: false
@@ -42,7 +45,10 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
-        run: python src/main.py "${{ inputs.topic_id }}" "${{ inputs.privacy_status }}"
+        run: |
+          TOPIC="${{ github.event.inputs.topic_id }}"
+          PRIVACY="${{ github.event.inputs.privacy_status || 'public' }}"
+          python src/main.py "$TOPIC" "$PRIVACY"
 
       - name: Save topic status to repository
         if: success()
