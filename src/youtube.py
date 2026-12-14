@@ -34,17 +34,21 @@ def get_youtube_client():
   return build("youtube", "v3", credentials=creds)
 
 
-def upload_video_private(
+def upload_video(
     video_path: str,
     title: str,
     description: str,
     tags: list[str] | None = None,
     thumbnail_path: str | None = None,
+    privacy_status: str = "public",
     category_id: str = "27",  # 27 = Education / Documentary-style informational
 ) -> str:
-  """Videoyu önce her zaman PRIVATE (Gizli) olarak yükler ve video_id döndürür."""
+  """Videoyu doğrudan belirtilen gizlilik durumuyla (varsayılan: public) yükler."""
   if not os.path.exists(video_path):
     raise FileNotFoundError(f"Yüklenecek video bulunamadı: {video_path}")
+
+  if privacy_status not in ("public", "unlisted", "private"):
+    raise ValueError("Geçersiz privacy_status değeri.")
 
   youtube = get_youtube_client()
   body = {
@@ -57,7 +61,7 @@ def upload_video_private(
           "defaultAudioLanguage": "tr",
       },
       "status": {
-          "privacyStatus": "private",
+          "privacyStatus": privacy_status,
           "selfDeclaredMadeForKids": False,
       },
   }
@@ -84,49 +88,6 @@ def upload_video_private(
           videoId=video_id, media_body=thumb_media
       ).execute()
     except Exception:
-      # Kanal thumbnail API doğrulaması henüz aktif değilse akışı kırma
       pass
 
   return video_id
-
-
-def publish_video(
-    video_id: str,
-    new_title: str | None = None,
-    privacy_status: str = "public",
-) -> dict:
-  """Yalnızca manuel onay sonrasında mevcut videonun durumunu ve başlığını günceller."""
-  if privacy_status not in ("private", "unlisted", "public"):
-    raise ValueError("Geçersiz privacy_status değeri.")
-
-  youtube = get_youtube_client()
-  existing = (
-      youtube.videos()
-      .list(part="snippet,status", id=video_id)
-      .execute()
-  )
-  items = existing.get("items", [])
-  if not items:
-    raise RuntimeError(f"YouTube'da video bulunamadı: {video_id}")
-
-  item = items[0]
-  snippet = item["snippet"]
-  if new_title and new_title.strip():
-    snippet["title"] = new_title.strip()[:100]
-
-  status = item["status"]
-  status["privacyStatus"] = privacy_status
-
-  updated = (
-      youtube.videos()
-      .update(
-          part="snippet,status",
-          body={
-              "id": video_id,
-              "snippet": snippet,
-              "status": status,
-          },
-      )
-      .execute()
-  )
-  return updated
