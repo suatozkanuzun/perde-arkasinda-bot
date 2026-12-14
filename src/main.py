@@ -283,4 +283,13 @@ def run_production(
     topic["status"] = "failed"
     topic["last_error"] = f"{type(exc).__name__}: {exc}"
     _save_json("config/topics.json", topics)
-    err_log = os.path.join(out_dir
+    err_log = os.path.join(out_dir, "error.log")
+    with open(err_log, "w", encoding="utf-8") as f:
+      f.write(traceback.format_exc())
+    raise
+
+
+if __name__ == "__main__":
+  t_id = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else None
+  priv = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else "public"
+  run_production(topic_id=t_id, privacy_status=priv)
