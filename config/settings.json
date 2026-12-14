@@ -29,7 +29,7 @@
     "music_volume": 0.12
   },
   "quotas": {
-    "gemini_model": "gemini-2.5-flash",
+    "gemini_model": "gemini-3.5-flash-lite",
     "max_pexels_results_per_query": 5,
     "max_wikimedia_results_per_query": 5
   }
