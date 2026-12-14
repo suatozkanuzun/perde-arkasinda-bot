@@ -1,6 +1,7 @@
 import asyncio
 import os
 import re
+import time
 import edge_tts
 from src.media import probe_media_duration
 
@@ -91,7 +92,31 @@ def synthesize_narration(
 ) -> tuple[str, str, float]:
   """Türkçe seslendirme üretir, süresini ölçer ve .srt altyazı oluşturur."""
   os.makedirs(os.path.dirname(mp3_path), exist_ok=True)
-  asyncio.run(_synth_async(text, mp3_path, voice, rate, pitch))
+  fallback_voices = [voice, voice, "tr-TR-EmelNeural", "tr-TR-AhmetNeural"]
+  last_exc = None
+
+  for attempt, v in enumerate(fallback_voices):
+    try:
+      asyncio.run(_synth_async(text, mp3_path, v, rate, pitch))
+      if os.path.exists(mp3_path) and os.path.getsize(mp3_path) > 0:
+        last_exc = None
+        break
+    except Exception as exc:
+      last_exc = exc
+      wait_sec = 3 * (attempt + 1)
+      print(f"Edge TTS denemesi {attempt + 1} başarısız ({v}): {exc}. {wait_sec}s bekleniyor...")
+      time.sleep(wait_sec)
+
+  if last_exc is not None:
+    try:
+      from gtts import gTTS
+      print("Edge TTS 403/bağlantı hatası sonrası gTTS yedeğine geçiliyor...")
+      gTTS(text=text, lang="tr").save(mp3_path)
+    except Exception as gtts_exc:
+      raise RuntimeError(
+          f"Seslendirme başarısız (Edge TTS: {last_exc}; gTTS: {gtts_exc})"
+      ) from last_exc
+
   duration_sec = probe_media_duration(mp3_path)
   build_srt_for_scene(text, duration_sec, srt_path)
   return mp3_path, srt_path, duration_sec
