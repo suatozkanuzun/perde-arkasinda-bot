@@ -39,7 +39,7 @@ def _extract_json(raw_text: str) -> dict:
 def research_company(
     topic: dict,
     prompt_path: str = "prompts/research.txt",
-    model_name: str = "gemini-2.5-flash",
+    model_name: str = "gemini-3.5-flash-lite",
 ) -> dict:
   api_key = os.environ.get("GEMINI_API_KEY", "").strip()
   if not api_key:
