@@ -17,8 +17,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install FFmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install FFmpeg and fonts
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-noto-core
 
       - name: Install Python dependencies
         run: |
@@ -36,4 +36,6 @@ jobs:
           printf '%s\n' "$YT_TOKEN_JSON" > token.json
 
       - name: Produce and upload daily Short
+        env:
+          YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
         run: python produce_and_upload.py short
