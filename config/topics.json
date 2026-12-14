@@ -21,12 +21,16 @@
     "company": "Kodak",
     "title_hint": "Kodak: Kendi İcat Ettiği Geleceğe Nasıl Yenildi?",
     "angle": "İlk dijital fotoğraf makinesini icat etmesine rağmen film kârını koruma refleksi, geç dönüşüm ve iflas süreci",
-    "status": "pending",
-    "created_at": null,
+    "status": "published",
+    "created_at": "2026-12-14T20:32:48.699331+00:00",
     "reviewed_at": null,
-    "published_at": null,
-    "youtube_video_id": null,
-    "shorts_video_ids": [],
+    "published_at": "2026-12-14T20:39:16.744132+00:00",
+    "youtube_video_id": "YlB0UKnjwa4",
+    "shorts_video_ids": [
+      "yrO1WxE56oE",
+      "_WDmSeJw0Rs",
+      "Tdss052lHEY"
+    ],
     "last_error": null
   },
   {
