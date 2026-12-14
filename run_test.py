@@ -50,8 +50,8 @@ def main():
       },
       {
           "text": (
-              "Perde Arkasında kanalının ilk otomatik test videosu başarıyla"
-              " oluşturuldu. Yeni analizler için kanala abone olabilirsiniz."
+              "Perde Arkasında kanalının yeni test videosu hazırlandı. Yeni"
+              " içerikler için kanala abone olabilirsiniz."
           ),
           "image": img2,
       },
