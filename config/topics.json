@@ -55,12 +55,16 @@
     "company": "Enron",
     "title_hint": "Enron: Duvarları Kağıttan Dev Nasıl Çöktü?",
     "angle": "Enerji devinin karmaşık bilanço oyunları, gizli borç yapıları, denetim körlüğü ve tarihe geçen çöküşü",
-    "status": "pending",
-    "created_at": null,
+    "status": "published",
+    "created_at": "2026-12-16T07:47:00.378927+00:00",
     "reviewed_at": null,
-    "published_at": null,
-    "youtube_video_id": null,
-    "shorts_video_ids": [],
+    "published_at": "2026-12-16T07:53:26.097508+00:00",
+    "youtube_video_id": "4w6AFEgbqQY",
+    "shorts_video_ids": [
+      "MnuuQTLnXa4",
+      "z47zMizOX70",
+      "hQQjN2REGKI"
+    ],
     "last_error": null
   },
   {
