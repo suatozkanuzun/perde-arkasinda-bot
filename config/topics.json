@@ -72,12 +72,16 @@
     "company": "Theranos",
     "title_hint": "Theranos: Silikon Vadisi'nin En Büyük İllüzyonu",
     "angle": "Tek damla kanla yüzlerce test iddiası, kapalı kapılar ardındaki teknolojik başarısızlıklar ve çöküşün anatomisi",
-    "status": "pending",
-    "created_at": null,
+    "status": "published",
+    "created_at": "2026-12-17T07:47:29.438462+00:00",
     "reviewed_at": null,
-    "published_at": null,
-    "youtube_video_id": null,
-    "shorts_video_ids": [],
+    "published_at": "2026-12-17T07:55:56.006955+00:00",
+    "youtube_video_id": "F0yTSkh9X4w",
+    "shorts_video_ids": [
+      "lPTkOeE6veQ",
+      "FkLR_-_FHZw",
+      "FR03NaAs5Jo"
+    ],
     "last_error": null
   },
   {
