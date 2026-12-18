@@ -89,12 +89,16 @@
     "company": "BlackBerry",
     "title_hint": "BlackBerry: Fiziksel Tuşlar Dokunmatik Çağa Nasıl Yenildi?",
     "angle": "İş dünyasının vazgeçilmez iletişim cihazından akıllı telefon pazarında geri çekilişe giden stratejik körlük",
-    "status": "pending",
-    "created_at": null,
+    "status": "published",
+    "created_at": "2026-12-18T07:50:14.764757+00:00",
     "reviewed_at": null,
-    "published_at": null,
-    "youtube_video_id": null,
-    "shorts_video_ids": [],
+    "published_at": "2026-12-18T07:57:20.351233+00:00",
+    "youtube_video_id": "ec4K8pyDIy0",
+    "shorts_video_ids": [
+      "bhoLWpv5Yow",
+      "LVceZx0DF68",
+      "6r1paULRFdg"
+    ],
     "last_error": null
   },
   {
