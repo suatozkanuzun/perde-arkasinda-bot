@@ -123,12 +123,16 @@
     "company": "Wirecard",
     "title_hint": "Wirecard: Avrupa FinTech Yıldızının Karanlık Sonu",
     "angle": "Hızlı yükseliş, kasada görünmeyen milyarlarca euroluk açık, denetim zaafları ve iflasın perde arkası",
-    "status": "pending",
-    "created_at": null,
+    "status": "published",
+    "created_at": "2026-12-20T07:40:01.269836+00:00",
     "reviewed_at": null,
-    "published_at": null,
-    "youtube_video_id": null,
-    "shorts_video_ids": [],
+    "published_at": "2026-12-20T07:48:41.126627+00:00",
+    "youtube_video_id": "ghwPm4_yXfs",
+    "shorts_video_ids": [
+      "YdEy-1uXJ6M",
+      "g-_9jWvXTW8",
+      "hQsviqB9l9o"
+    ],
     "last_error": null
   },
   {
