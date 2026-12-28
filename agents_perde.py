@@ -5,6 +5,44 @@ import time
 from google import genai
 
 MODEL_NAME = "gemini-3.5-flash-lite"
+GEMINI_FALLBACK_MODELS = [
+    MODEL_NAME,
+    "gemini-3.1-flash-lite",
+    "gemini-3.6-flash",
+]
+_DISCOVERED_MODELS_CACHE: list[str] | None = None
+
+
+def _discover_live_flash_models(client) -> list[str]:
+    global _DISCOVERED_MODELS_CACHE
+    if _DISCOVERED_MODELS_CACHE is not None:
+        return _DISCOVERED_MODELS_CACHE
+    skip_words = ("image", "tts", "audio", "live", "embedding", "imagen", "veo", "robotics", "thinking")
+    found: list[str] = []
+    try:
+        for m in client.models.list():
+            name = (getattr(m, "name", "") or "").replace("models/", "").strip()
+            low = name.lower()
+            if not low.startswith("gemini-") or "flash" not in low:
+                continue
+            if any(b in low for b in skip_words):
+                continue
+            methods = getattr(m, "supported_actions", None) or getattr(m, "supported_generation_methods", None) or []
+            if methods and not any("generate" in str(a).lower() for a in methods):
+                continue
+            found.append(name)
+        found = sorted(
+            dict.fromkeys(found),
+            key=lambda s: ("preview" not in s.lower(), "lite" in s.lower(), s),
+            reverse=True,
+        )
+        _DISCOVERED_MODELS_CACHE = found[:6]
+        if _DISCOVERED_MODELS_CACHE:
+            print(f"[Gemini] Otomatik bulunan aktif modeller: {', '.join(_DISCOVERED_MODELS_CACHE)}")
+    except Exception as exc:
+        print(f"[Gemini] Model listesi alınamadı, sabit liste kullanılacak: {exc}")
+        _DISCOVERED_MODELS_CACHE = []
+    return _DISCOVERED_MODELS_CACHE
 
 
 def _extract_json(text: str):
@@ -26,19 +64,39 @@ def generate_script_json(prompt: str):
         raise RuntimeError("GEMINI_API_KEY bulunamadı.")
     client = genai.Client(api_key=api_key)
     last_err = None
+    candidates = list(GEMINI_FALLBACK_MODELS)
     for attempt in range(4):
-        try:
-            resp = client.models.generate_content(
-                model=MODEL_NAME,
-                contents=prompt,
-                config={"response_mime_type": "application/json", "temperature": 0.75},
-            )
-            return _extract_json(resp.text)
-        except Exception as exc:
-            last_err = exc
-            wait = 3 * (attempt + 1)
-            print(f"[Gemini] Deneme {attempt + 1}/4 hata: {exc} ({wait}s bekleniyor)")
-            time.sleep(wait)
+        for model_name in list(candidates):
+            try:
+                resp = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config={"response_mime_type": "application/json", "temperature": 0.75},
+                )
+                return _extract_json(resp.text)
+            except Exception as exc:
+                last_err = exc
+                msg = str(exc)
+                if any(k in msg for k in ("503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED", "overloaded", "500")):
+                    print(f"[Gemini] {model_name} geçici yoğun (deneme {attempt + 1}/4), yedek deneniyor...")
+                    continue
+                if "404" in msg or "NOT_FOUND" in msg:
+                    print(f"[Gemini] {model_name} artık aktif değil, listeden çıkarılıyor...")
+                    if model_name in candidates:
+                        candidates.remove(model_name)
+                    for live_m in _discover_live_flash_models(client):
+                        if live_m not in candidates:
+                            candidates.append(live_m)
+                    continue
+                wait = 3 * (attempt + 1)
+                print(f"[Gemini] Deneme {attempt + 1}/4 hata: {exc} ({wait}s bekleniyor)")
+                time.sleep(wait)
+        for live_m in _discover_live_flash_models(client):
+            if live_m not in candidates:
+                candidates.append(live_m)
+        wait = 5 * (attempt + 1)
+        print(f"[Gemini] Tüm modeller yoğun, {wait}s beklenip tekrar denenecek...")
+        time.sleep(wait)
     raise RuntimeError(f"Gemini 4 denemede de yanıt vermedi: {last_err}")
 
 
