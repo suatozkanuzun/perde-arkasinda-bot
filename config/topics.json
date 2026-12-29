@@ -174,12 +174,16 @@
     "company": "Boeing",
     "title_hint": "Boeing: Mühendislik Kültüründen Kriz Yönetimine",
     "angle": "Havacılık devinin 737 MAX süreci, yazılım ve sertifikasyon tartışmaları, maliyet baskısı ve güven krizi",
-    "status": "pending",
-    "created_at": null,
+    "status": "published",
+    "created_at": "2026-12-29T08:00:02.971652+00:00",
     "reviewed_at": null,
-    "published_at": null,
-    "youtube_video_id": null,
-    "shorts_video_ids": [],
+    "published_at": "2026-12-29T08:06:04.662304+00:00",
+    "youtube_video_id": "U2n6ESuoI50",
+    "shorts_video_ids": [
+      "alp8sRr21gg",
+      "bGdqMD5GzFk",
+      "QfMw7JOJkNc"
+    ],
     "last_error": null
   },
   {
