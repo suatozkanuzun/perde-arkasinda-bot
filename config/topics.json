@@ -191,12 +191,16 @@
     "company": "WeWork",
     "title_hint": "WeWork: 47 Milyar Dolarlık Ofis Balonu Nasıl Patladı?",
     "angle": "Paylaşımlı ofis girişiminin teknoloji şirketi gibi değerlenmesi, halka arz krizi ve yönetim skandalları",
-    "status": "pending",
-    "created_at": null,
+    "status": "published",
+    "created_at": "2026-12-30T07:55:43.586723+00:00",
     "reviewed_at": null,
-    "published_at": null,
-    "youtube_video_id": null,
-    "shorts_video_ids": [],
+    "published_at": "2026-12-30T08:01:37.953818+00:00",
+    "youtube_video_id": "1nYHEE_7Y3I",
+    "shorts_video_ids": [
+      "f-W7OlQXAxI",
+      "VhIlDQaw9Ns",
+      "OAN66mDTzRs"
+    ],
     "last_error": null
   },
   {
