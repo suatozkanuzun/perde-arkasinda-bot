@@ -208,12 +208,16 @@
     "company": "WorldCom",
     "title_hint": "WorldCom: 11 Milyar Dolarlık Muhasebe Hilesi",
     "angle": "ABD tarihinin en büyük muhasebe skandallarından biri, yapay kâr kayıtları ve telekom devinin iflası",
-    "status": "pending",
-    "created_at": null,
+    "status": "published",
+    "created_at": "2026-12-31T07:58:23.991815+00:00",
     "reviewed_at": null,
-    "published_at": null,
-    "youtube_video_id": null,
-    "shorts_video_ids": [],
+    "published_at": "2026-12-31T08:06:50.898766+00:00",
+    "youtube_video_id": "d6tlUO6VPFg",
+    "shorts_video_ids": [
+      "UUThtgyx0w4",
+      "oVV1TMkB-fE",
+      "-DBi-iYGJ9Y"
+    ],
     "last_error": null
   },
   {
